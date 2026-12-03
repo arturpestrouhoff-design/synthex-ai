@@ -1,4 +1,4 @@
-// Synthex AI - 0xTeam Landing Page
+// Synthex AI Landing Page
 (function() {
     const style = document.createElement('style');
     style.innerHTML = `
@@ -66,12 +66,12 @@
 
     document.body.innerHTML = `
         <div class="card">
-            <h1>SYNTHEX AI // 0xTEAM</h1>
+            <h1>SYNTHEX AI</h1>
             <div class="desc">
-                Официальный хаб нашей команды. Разрабатываем софт, пилим свои фичи под Termux и идем своим путем без сторонних облачных API.
+                Автономный проект. Разрабатываем софт, пилим свои фичи под Termux и идем своим путем без сторонних облачных API.
             </div>
             <div class="future-box">
-                В будущем тут будут файлы нашей Synthex AI - 0xTeam
+                В будущем тут будут файлы нашей Synthex AI
             </div>
             <a href="https://t.me/synthex_dev" target="_blank" class="btn-tg">Наш ТГК канал</a>
         </div>
