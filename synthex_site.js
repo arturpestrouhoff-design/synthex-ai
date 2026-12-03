@@ -1,226 +1,294 @@
-cat << 'EOF' > synthex_site.js
-// Synthex AI — Pure JavaScript Android Storage Engine v3.0.0
-console.log("[Synthex JS] Инициализация ядра под storage/emulated/0...");
+// Synthex AI - 0xTeam Core Engine
+(function() {
+    // Стилизуем по красоте: темный cyberpunk + Android 17 / Material You
+    const style = document.createElement('style');
+    style.innerHTML = `
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            background: #111827;
+            border-bottom: 1px solid #1f2937;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: #38bdf8;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        .badge {
+            background: rgba(56, 189, 248, 0.1);
+            color: #38bdf8;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .msg {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        .msg.system {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.05);
+        }
+        .controls {
+            padding: 16px;
+            background: #111827;
+            border-top: 1px solid #1f2937;
+            display: flex;
+            gap: 8px;
+        }
+        input {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+        input:focus {
+            border-color: #38bdf8;
+        }
+        button {
+            background: #38bdf8;
+            color: #0b0f19;
+            border: none;
+            padding: 0 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+    `;
+    document.head.appendChild(style);
 
-class SynthexStorageApp {
-    constructor() {
-        this.rootPath = "/storage/emulated/0/SynthexAI";
-        this.model = "Synnet 1.2";
-        this.initUI();
-    }
-
-    initUI() {
-        // Создаем стили Material You / Android 17 + Neon прямо из JS
-        const style = document.createElement("style");
-        style.textContent = `
-            :root {
-                --bg: #07090f;
-                --surface: #101622;
-                --surface-alt: #182030;
-                --neon-cyan: #00f3ff;
-                --neon-purple: #9333ea;
-                --text-main: #f1f5f9;
-                --text-dim: #94a3b8;
-            }
-            * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-            body {
-                background: radial-gradient(circle at 50% 0%, #111b33, var(--bg));
-                color: var(--text-main);
-                min-height: 100vh;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                padding: 16px;
-            }
-            .shell {
-                width: 100%;
-                max-width: 540px;
-                display: flex;
-                flex-direction: column;
-                gap: 16px;
-            }
-            .card {
-                background: var(--surface);
-                border-radius: 28px;
-                padding: 24px;
-                border: 1px solid rgba(0, 243, 255, 0.12);
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(0, 243, 255, 0.02);
-            }
-            .title {
-                font-size: 26px;
-                font-weight: 800;
-                background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                margin-bottom: 8px;
-            }
-            .path-badge {
-                display: inline-block;
-                background: rgba(0, 243, 255, 0.08);
-                border: 1px solid rgba(0, 243, 255, 0.2);
-                color: var(--neon-cyan);
-                padding: 6px 14px;
-                border-radius: 12px;
-                font-family: monospace;
-                font-size: 13px;
-                margin-top: 10px;
-            }
-            .feed {
-                max-height: 260px;
-                overflow-y: auto;
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-                padding-right: 4px;
-            }
-            .feed::-webkit-scrollbar { width: 4px; }
-            .feed::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 10px; }
-            .bubble {
-                background: var(--surface-alt);
-                padding: 12px 16px;
-                border-radius: 18px;
-                font-size: 14px;
-                border-left: 3px solid var(--neon-cyan);
-            }
-            .bubble.user {
-                border-left-color: var(--neon-purple);
-                background: rgba(147, 51, 234, 0.1);
-            }
-            .controls {
-                display: flex;
-                gap: 10px;
-            }
-            input {
-                flex: 1;
-                background: var(--bg);
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                border-radius: 24px;
-                padding: 12px 18px;
-                color: white;
-                font-size: 14px;
-                outline: none;
-                transition: border-color 0.2s;
-            }
-            input:focus { border-color: var(--neon-cyan); }
-            button {
-                background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
-                color: #07090f;
-                border: none;
-                border-radius: 24px;
-                padding: 0 20px;
-                font-weight: 700;
-                cursor: pointer;
-                transition: transform 0.1s, opacity 0.2s;
-            }
-            button:active { transform: scale(0.95); }
-            .meta {
-                display: flex;
-                justify-content: space-between;
-                font-size: 11px;
-                color: var(--text-dim);
-                margin-top: 10px;
-                padding: 0 4px;
-            }
-            .save-trigger {
-                background: none;
-                border: 1px solid var(--neon-cyan);
-                color: var(--neon-cyan);
-                padding: 4px 12px;
-                border-radius: 10px;
-                cursor: pointer;
-                font-size: 12px;
-                font-weight: 600;
-            }
-        `;
-        document.head.appendChild(style);
-
-        // Рендерим интерфейс
-        document.body.innerHTML = `
-            <div class="shell">
-                <div class="card">
-                    <div class="title">Synthex AI Core</div>
-                    <p style="color: var(--text-dim); font-size: 14px; line-height: 1.5;">
-                        Автономный чистый JS-движок. Прямой доступ к файловой системе и абсолютный киберпанк-контроль.
-                    </p>
-                    <div class="path-badge">📁 Target: ${this.rootPath}</div>
-                    <div style="margin-top: 12px;">
-                        <a href="https://t.me/synthex_dev" target="_blank" style="color: var(--neon-cyan); text-decoration: none; font-size: 13px; font-weight: 600;">
-                            ⚡ ТГК: @synthex_dev
-                        </a>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <div style="font-weight: 700; color: var(--neon-cyan); margin-bottom: 10px; font-size: 15px;">
-                        ● Terminal Stream
-                    </div>
-                    <div class="feed" id="feedBox">
-                        <div class="bubble"><b>[System]:</b> Хранилище подключено по пути <code style="color:var(--neon-cyan)">${this.rootPath}</code>.</div>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <div class="controls">
-                        <input type="text" id="userInput" placeholder="Введите команду или данные..." />
-                        <button id="sendBtn">Пуск</button>
-                    </div>
-                    <div class="meta">
-                        <span>Модель: ${this.model}</span>
-                        <button class="save-trigger" id="saveStorageBtn">Скинуть в storage/emulated/0</button>
-                    </div>
-                </div>
+    // Лепим разметку в корень страницы
+    document.body.innerHTML = `
+        <header>
+            <h1>SYNTHEX AI // 0xTEAM</h1>
+            <span class="badge">Termux Node</span>
+        </header>
+        <div class="chat-box" id="chatStream">
+            <div class="msg system">
+                <strong>Движок запущен!</strong> 0xTeam на связи. Все системы в норме, ждем команды для Termux и локального хранилища.
             </div>
-        `;
+        </div>
+        <div class="controls">
+            <input type="text" id="msgInput" placeholder="Пиши запрос сюда..." />
+            <button id="sendBtn">Пуск</button>
+        </div>
+    `;
 
-        this.bindEvents();
+    // Оживляем кнопки и ввод
+    const stream = document.getElementById('chatStream');
+    const input = document.getElementById('msgInput');
+    const btn = document.getElementById('sendBtn');
+
+    function sendMessage() {
+        const text = input.value.trim();
+        if (!text) return;
+
+        // Кидаем сообщение юзера
+        const userDiv = document.createElement('div');
+        userDiv.className = 'msg';
+        userDiv.style.alignSelf = 'flex-end';
+        userDiv.style.background = '#0284c7';
+        userDiv.textContent = text;
+        stream.appendChild(userDiv);
+
+        input.value = '';
+        stream.scrollTop = stream.scrollHeight;
+
+        // Ответ-заглушка от нашей системы
+        setTimeout(() => {
+            const aiDiv = document.createElement('div');
+            aiDiv.className = 'msg system';
+            aiDiv.textContent = `[0xTeam Ответ]: принял запрос "${text}". Связка с локальным хранилищем в разработке!`;
+            stream.appendChild(aiDiv);
+            stream.scrollTop = stream.scrollHeight;
+        }, 400);
     }
 
-    bindEvents() {
-        const feed = document.getElementById("feedBox");
-        const input = document.getElementById("userInput");
-        const sendBtn = document.getElementById("sendBtn");
-        const saveBtn = document.getElementById("saveStorageBtn");
+    btn.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+})();
+// Synthex AI - 0xTeam Core Engine
+(function() {
+    // Стилизуем по красоте: темный cyberpunk + Android 17 / Material You
+    const style = document.createElement('style');
+    style.innerHTML = `
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            background: #111827;
+            border-bottom: 1px solid #1f2937;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: #38bdf8;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        .badge {
+            background: rgba(56, 189, 248, 0.1);
+            color: #38bdf8;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .msg {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        .msg.system {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.05);
+        }
+        .controls {
+            padding: 16px;
+            background: #111827;
+            border-top: 1px solid #1f2937;
+            display: flex;
+            gap: 8px;
+        }
+        input {
+            flex: 1;
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+        input:focus {
+            border-color: #38bdf8;
+        }
+        button {
+            background: #38bdf8;
+            color: #0b0f19;
+            border: none;
+            padding: 0 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+    `;
+    document.head.appendChild(style);
 
-        let history = [];
+    // Лепим разметку в корень страницы
+    document.body.innerHTML = `
+        <header>
+            <h1>SYNTHEX AI // 0xTEAM</h1>
+            <span class="badge">Termux Node</span>
+        </header>
+        <div class="chat-box" id="chatStream">
+            <div class="msg system">
+                <strong>Движок запущен!</strong> 0xTeam на связи. Все системы в норме, ждем команды для Termux и локального хранилища.
+            </div>
+        </div>
+        <div class="controls">
+            <input type="text" id="msgInput" placeholder="Пиши запрос сюда..." />
+            <button id="sendBtn">Пуск</button>
+        </div>
+    `;
 
-        const logMsg = (sender, text, isUser = false) => {
-            const div = document.createElement("div");
-            div.className = `bubble ${isUser ? 'user' : ''}`;
-            div.innerHTML = `<b>[${sender}]:</b> ${text}`;
-            feed.appendChild(div);
-            feed.scrollTop = feed.scrollHeight;
-            history.push({ sender, text, time: new Date().toISOString() });
-        };
+    // Оживляем кнопки и ввод
+    const stream = document.getElementById('chatStream');
+    const input = document.getElementById('msgInput');
+    const btn = document.getElementById('sendBtn');
 
-        const handleAction = () => {
-            const val = input.value.trim();
-            if (!val) return;
-            logMsg("Вы", val, true);
-            input.value = "";
+    function sendMessage() {
+        const text = input.value.trim();
+        if (!text) return;
 
-            setTimeout(() => {
-                logMsg("Synthex AI", `Промпт «${val}» обработан в память устройства.`);
-            }, 400);
-        };
+        // Кидаем сообщение юзера
+        const userDiv = document.createElement('div');
+        userDiv.className = 'msg';
+        userDiv.style.alignSelf = 'flex-end';
+        userDiv.style.background = '#0284c7';
+        userDiv.textContent = text;
+        stream.appendChild(userDiv);
 
-        sendBtn.addEventListener("click", handleAction);
-        input.addEventListener("keypress", (e) => { if (e.key === "Enter") handleAction(); });
+        input.value = '';
+        stream.scrollTop = stream.scrollHeight;
 
-        // Сохранение в корневую папку Android
-        saveBtn.addEventListener("click", () => {
-            const blob = new Blob([JSON.stringify(history, null, 4)], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "synthex_storage_dump.json";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            logMsg("System", `Дамп успешно отправлен на сохранение в корневой каталог устройства.`);
-        });
+        // Ответ-заглушка от нашей системы
+        setTimeout(() => {
+            const aiDiv = document.createElement('div');
+            aiDiv.className = 'msg system';
+            aiDiv.textContent = `[0xTeam Ответ]: принял запрос "${text}". Связка с локальным хранилищем в разработке!`;
+            stream.appendChild(aiDiv);
+            stream.scrollTop = stream.scrollHeight;
+        }, 400);
     }
-}
 
-// Запуск системы
-const synthexApp = new SynthexStorageApp();
-EOF
+    btn.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+})();
